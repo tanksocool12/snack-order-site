@@ -18,4 +18,42 @@ snack-order-site/
     styles.css
     script.js
     imgs/
-      (snack images: ice.png, skittles.png, etc.)
+      (snack images: ice.png, skittles.png, etc.)const express = require("express");
+const bodyParser = require("body-parser");
+const path = require("path");
+const fs = require("fs");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// to parse JSON body
+app.use(bodyParser.json());
+// serve static files
+app.use(express.static(path.join(__dirname, "public")));
+
+let orders = [];  // in-memory storage; you may also persist to file
+
+// endpoint to receive orders
+app.post("/api/order", (req, res) => {
+  const order = req.body;
+  order.timestamp = new Date().toISOString();
+  orders.push(order);
+  // optionally persist
+  fs.writeFileSync("orders.json", JSON.stringify(orders, null, 2));
+  console.log("New order:", order);
+  res.json({ success: true });
+});
+
+// endpoint to fetch all orders (for your view)
+app.get("/api/orders", (req, res) => {
+  res.json(orders);
+});
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public/index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
